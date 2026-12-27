@@ -1,0 +1,123 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Select your treadmill. Supported devices are listed first, followed by other named Bluetooth devices. Use Search again to refresh the list.",
+        "data": {
+          "address": "Device"
+        }
+      },
+      "bluetooth_confirm": {
+        "description": "Set up {name}?"
+      }
+    },
+    "abort": {
+      "already_configured": "Device is already configured",
+      "not_supported": "Device is not a supported treadmill"
+    },
+    "error": {
+      "no_devices_found": "No Bluetooth devices found. Turn the treadmill on, disconnect any phone app, and make sure an active Bluetooth adapter or proxy is in range."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "stride_length": "Stride length",
+          "weight": "Body weight"
+        },
+        "data_description": {
+          "stride_length": "Used to estimate steps when the treadmill does not report a step count.",
+          "weight": "Sent to FitShow treadmills as the user profile."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "speed": {
+        "name": "Speed"
+      },
+      "distance": {
+        "name": "Distance"
+      },
+      "elapsed_time": {
+        "name": "Elapsed time"
+      },
+      "incline": {
+        "name": "Incline"
+      },
+      "energy": {
+        "name": "Calories"
+      },
+      "heart_rate": {
+        "name": "Heart rate"
+      },
+      "steps": {
+        "name": "Steps",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "treadmill": "Treadmill",
+              "estimated": "Estimated"
+            }
+          }
+        }
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "calibrating": "Calibrating",
+          "error": "Error",
+          "idle": "Idle",
+          "paused": "Paused",
+          "running": "Running",
+          "safety_key": "Safety key missing",
+          "starting": "Starting",
+          "stopped": "Stopped",
+          "unknown": "Unknown"
+        }
+      }
+    },
+    "button": {
+      "start": {
+        "name": "Start"
+      },
+      "pause": {
+        "name": "Pause"
+      },
+      "stop": {
+        "name": "Stop"
+      }
+    },
+    "number": {
+      "target_speed": {
+        "name": "Target speed"
+      }
+    },
+    "switch": {
+      "connection": {
+        "name": "Bluetooth connection"
+      }
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "The treadmill is not connected or cannot be controlled"
+    },
+    "not_running": {
+      "message": "The belt is not running. Start it before changing speed"
+    },
+    "no_acknowledgement": {
+      "message": "The treadmill did not acknowledge the command"
+    },
+    "command_rejected": {
+      "message": "The treadmill rejected the command"
+    },
+    "unknown_error": {
+      "message": "Unexpected treadmill error"
+    }
+  }
+}

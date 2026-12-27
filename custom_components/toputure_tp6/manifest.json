@@ -1,0 +1,38 @@
+{
+  "domain": "toputure_tp6",
+  "name": "Toputure TP6 Treadmill",
+  "bluetooth": [
+    {
+      "service_uuid": "00001826-0000-1000-8000-00805f9b34fb",
+      "connectable": true
+    },
+    {
+      "service_uuid": "0000fff0-0000-1000-8000-00805f9b34fb",
+      "connectable": true
+    },
+    {
+      "service_uuid": "0000ffe0-0000-1000-8000-00805f9b34fb",
+      "connectable": true
+    },
+    {
+      "local_name": "TF-*",
+      "connectable": true
+    },
+    {
+      "local_name": "SP-TM*",
+      "connectable": true
+    }
+  ],
+  "codeowners": ["@svg153"],
+  "config_flow": true,
+  "dependencies": ["bluetooth_adapters"],
+  "documentation": "https://github.com/svg153/ha-toputure-tp6",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/svg153/ha-toputure-tp6/issues",
+  "requirements": [
+    "fitshow-treadmill==0.1.1"
+  ],
+  "version": "0.1.0"
+}
+
