@@ -8,8 +8,9 @@ from typing import Any
 
 from bleak.exc import BleakError
 from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
-from fitshow_treadmill.transport import NotifyCallback
 from homeassistant.core import HomeAssistant
+
+from ._vendor.fitshow_treadmill.transport import NotifyCallback
 
 
 class HomeAssistantBleTransport:

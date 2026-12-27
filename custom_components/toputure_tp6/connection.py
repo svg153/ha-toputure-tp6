@@ -8,10 +8,10 @@ import logging
 import time
 
 from bleak.exc import BleakError
-from fitshow_treadmill import TreadmillClient, TreadmillError
 from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant
 
+from ._vendor.fitshow_treadmill import TreadmillClient, TreadmillError
 from .const import RETRY_SECONDS
 from .transport import HomeAssistantBleTransport
 

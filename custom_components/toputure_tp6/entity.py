@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from fitshow_treadmill import TreadmillState
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
 from homeassistant.helpers.entity import Entity
 
+from ._vendor.fitshow_treadmill import TreadmillState
 from .connection import TreadmillConnection
 
 

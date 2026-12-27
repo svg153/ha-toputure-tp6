@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from fitshow_treadmill import (
+from homeassistant.exceptions import HomeAssistantError
+
+from ._vendor.fitshow_treadmill import (
     CommandRejectedError,
     CommandTimeoutError,
     NotConnectedError,
     NotRunningError,
 )
-from homeassistant.exceptions import HomeAssistantError
-
 from .const import DOMAIN
 
 _ERROR_KEYS: tuple[tuple[type[Exception], str], ...] = (

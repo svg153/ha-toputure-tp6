@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-from fitshow_treadmill.const import FITSHOW_SERVICES, FTMS_SERVICE
 from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
     async_ble_device_from_address,
@@ -16,6 +15,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
+from ._vendor.fitshow_treadmill.const import FITSHOW_SERVICES, FTMS_SERVICE
 from .const import (
     CONF_STRIDE_LENGTH,
     CONF_WEIGHT,

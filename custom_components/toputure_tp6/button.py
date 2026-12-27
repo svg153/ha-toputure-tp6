@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 
-from fitshow_treadmill import TreadmillClient
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ToputureTp6ConfigEntry
+from ._vendor.fitshow_treadmill import TreadmillClient
 from .entity import ToputureEntity
 from .errors import as_home_assistant_error
 

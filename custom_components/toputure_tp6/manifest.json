@@ -26,9 +26,7 @@
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/svg153/ha-toputure-tp6/issues",
-  "requirements": [
-    "fitshow-treadmill==0.1.2"
-  ],
-  "version": "0.2.0"
+  "requirements": [],
+  "version": "0.2.1"
 }
 

@@ -5,8 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from fitshow_treadmill import TreadmillState
-from fitshow_treadmill.models import TreadmillStatus
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -18,6 +16,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ToputureTp6ConfigEntry
+from ._vendor.fitshow_treadmill import TreadmillState
+from ._vendor.fitshow_treadmill.models import TreadmillStatus
 from .entity import ToputureEntity
 
 STATUS_OPTIONS = [item.value for item in TreadmillStatus]

@@ -30,6 +30,12 @@ def main() -> None:
     ):
         if required not in manifest:
             fail(f"manifest missing {required}")
+    if manifest.get("requirements"):
+        fail("manifest requirements must stay empty; core runtime is vendored")
+    vendor = COMPONENT / "_vendor" / "fitshow_treadmill"
+    for required_file in ("__init__.py", "client.py", "protocol.py", "LICENSE"):
+        if not (vendor / required_file).is_file():
+            fail(f"vendored runtime is missing {required_file}")
     strings = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))
     en = json.loads(
         (COMPONENT / "translations" / "en.json").read_text(encoding="utf-8")

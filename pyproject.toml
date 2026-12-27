@@ -1,0 +1,2 @@
+[tool.ruff]
+extend-exclude = ["custom_components/toputure_tp6/_vendor"]
