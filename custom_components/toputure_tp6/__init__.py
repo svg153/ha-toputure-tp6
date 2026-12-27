@@ -44,7 +44,9 @@ async def _async_update_options(
     )
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ToputureTp6ConfigEntry) -> bool:
+async def async_unload_entry(
+    hass: HomeAssistant, entry: ToputureTp6ConfigEntry
+) -> bool:
     """Unload the entry and release the Bluetooth connection."""
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:

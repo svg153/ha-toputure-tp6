@@ -86,12 +86,14 @@ class ToputureTp6ConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         if user_input is not None and user_input[CONF_ADDRESS] != REFRESH:
             address = user_input[CONF_ADDRESS]
-            await self.async_set_unique_id(address, raise_on_progress=False)
-            self._abort_if_unique_id_configured()
-            return self.async_create_entry(
-                title=_title(self._discovered[address]),
-                data={CONF_ADDRESS: address},
-            )
+            if info := self._discovered.get(address):
+                await self.async_set_unique_id(address, raise_on_progress=False)
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=_title(info),
+                    data={CONF_ADDRESS: address},
+                )
+            # Stale form: fall through and rebuild the discovered device list.
 
         configured = self._async_current_ids(include_ignore=False)
         self._discovered.clear()
@@ -101,7 +103,10 @@ class ToputureTp6ConfigFlow(ConfigFlow, domain=DOMAIN):
             if info.address in configured:
                 continue
             label = f"{_title(info)} ({info.address})"
-            if async_ble_device_from_address(self.hass, info.address, connectable=True) is None:
+            if (
+                async_ble_device_from_address(self.hass, info.address, connectable=True)
+                is None
+            ):
                 label += " – not connectable"
             if is_supported(info):
                 supported[info.address] = label

@@ -103,7 +103,9 @@ class TreadmillSensor(TreadmillEntity, SensorEntity):
 
     entity_description: TreadmillSensorDescription
 
-    def __init__(self, connection: Any, description: TreadmillSensorDescription) -> None:
+    def __init__(
+        self, connection: Any, description: TreadmillSensorDescription
+    ) -> None:
         super().__init__(connection, description.key)
         self.entity_description = description
 

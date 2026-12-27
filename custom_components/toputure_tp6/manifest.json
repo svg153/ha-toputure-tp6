@@ -31,7 +31,7 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/svg153/ha-toputure-tp6/issues",
   "requirements": [
-    "fitshow-treadmill==0.1.1"
+    "https://github.com/svg153/fitshow-treadmill/releases/download/v0.1.2/fitshow_treadmill-0.1.2-py3-none-any.whl"
   ],
   "version": "0.1.0"
 }
