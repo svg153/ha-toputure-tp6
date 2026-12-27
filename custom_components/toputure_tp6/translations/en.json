@@ -3,21 +3,21 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "description": "Select your treadmill. Supported devices are listed first, followed by other named Bluetooth devices. Use Search again to refresh the list.",
+        "description": "Choose the treadmill to add. Recognised treadmills appear first; use Scan again to refresh nearby Bluetooth devices.",
         "data": {
-          "address": "Device"
+          "address": "Treadmill"
         }
       },
       "bluetooth_confirm": {
-        "description": "Set up {name}?"
+        "description": "Add {name} to Home Assistant?"
       }
     },
     "abort": {
-      "already_configured": "Device is already configured",
-      "not_supported": "Device is not a supported treadmill"
+      "already_configured": "This treadmill is already configured",
+      "not_supported": "This device does not advertise FTMS or FitShow"
     },
     "error": {
-      "no_devices_found": "No Bluetooth devices found. Turn the treadmill on, disconnect any phone app, and make sure an active Bluetooth adapter or proxy is in range."
+      "no_devices_found": "No treadmill found. Switch the treadmill on, close any phone app using it, and check that an active Bluetooth adapter or proxy is in range."
     }
   },
   "options": {
@@ -28,7 +28,7 @@
           "weight": "Body weight"
         },
         "data_description": {
-          "stride_length": "Used to estimate steps when the treadmill does not report a step count.",
+          "stride_length": "Used to estimate steps when the treadmill reports none.",
           "weight": "Sent to FitShow treadmills as the user profile."
         }
       }
@@ -74,11 +74,16 @@
           "idle": "Idle",
           "paused": "Paused",
           "running": "Running",
-          "safety_key": "Safety key missing",
+          "safety_key": "Safety key removed",
           "starting": "Starting",
           "stopped": "Stopped",
           "unknown": "Unknown"
         }
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Bluetooth connected"
       }
     },
     "button": {
@@ -90,6 +95,9 @@
       },
       "stop": {
         "name": "Stop"
+      },
+      "reconnect": {
+        "name": "Reconnect now"
       }
     },
     "number": {
@@ -105,19 +113,19 @@
   },
   "exceptions": {
     "not_connected": {
-      "message": "The treadmill is not connected or cannot be controlled"
+      "message": "The treadmill is not connected."
     },
     "not_running": {
-      "message": "The belt is not running. Start it before changing speed"
+      "message": "The belt is stopped. Start it before setting a speed."
     },
     "no_acknowledgement": {
-      "message": "The treadmill did not acknowledge the command"
+      "message": "No reply from the treadmill in time."
     },
     "command_rejected": {
-      "message": "The treadmill rejected the command"
+      "message": "The treadmill refused the command."
     },
     "unknown_error": {
-      "message": "Unexpected treadmill error"
+      "message": "Unexpected error while talking to the treadmill."
     }
   }
 }

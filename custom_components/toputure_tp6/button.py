@@ -1,29 +1,25 @@
-"""Control buttons for the Toputure TP6 treadmill."""
+"""Action buttons for the Toputure TP6 treadmill."""
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
 
 from fitshow_treadmill import TreadmillClient
-from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
+from homeassistant.components.button import ButtonEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ToputureTp6ConfigEntry
-from .entity import TreadmillEntity
-from .errors import translate_error
+from .entity import ToputureEntity
+from .errors import as_home_assistant_error
 
+ControlAction = Callable[[TreadmillClient], Awaitable[None]]
 
-@dataclass(frozen=True, kw_only=True)
-class TreadmillButtonDescription(ButtonEntityDescription):
-    press_fn: Callable[[TreadmillClient], Awaitable[None]]
-
-
-BUTTONS = (
-    TreadmillButtonDescription(key="start", press_fn=lambda client: client.start()),
-    TreadmillButtonDescription(key="pause", press_fn=lambda client: client.pause()),
-    TreadmillButtonDescription(key="stop", press_fn=lambda client: client.stop()),
+_ACTIONS: tuple[tuple[str, ControlAction], ...] = (
+    ("start", TreadmillClient.start),
+    ("pause", TreadmillClient.pause),
+    ("stop", TreadmillClient.stop),
 )
 
 
@@ -32,20 +28,43 @@ async def async_setup_entry(
     entry: ToputureTp6ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    async_add_entities(TreadmillButton(entry.runtime_data, desc) for desc in BUTTONS)
+    connection = entry.runtime_data
+    entities: list[ButtonEntity] = [
+        ToputureActionButton(connection, key, action) for key, action in _ACTIONS
+    ]
+    entities.append(ToputureReconnectButton(connection))
+    async_add_entities(entities)
 
 
-class TreadmillButton(TreadmillEntity, ButtonEntity):
-    """Start, pause or stop the treadmill."""
+class ToputureActionButton(ToputureEntity, ButtonEntity):
+    """Send one control command (start, pause, stop)."""
 
-    entity_description: TreadmillButtonDescription
-
-    def __init__(self, connection, description: TreadmillButtonDescription) -> None:
-        super().__init__(connection, description.key)
-        self.entity_description = description
+    def __init__(self, connection, key: str, action: ControlAction) -> None:
+        super().__init__(connection, key)
+        self._action = action
 
     async def async_press(self) -> None:
         try:
-            await self.entity_description.press_fn(self._client)
+            await self._action(self.client)
         except Exception as err:
-            raise translate_error(err) from err
+            raise as_home_assistant_error(err) from err
+
+
+class ToputureReconnectButton(ToputureEntity, ButtonEntity):
+    """Try to reconnect immediately instead of waiting for the retry timer.
+
+    Idea inspired by mcdax/hass-walkingpad (MIT); implementation is original.
+    """
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:bluetooth-connect"
+
+    def __init__(self, connection) -> None:
+        super().__init__(connection, "reconnect")
+
+    @property
+    def available(self) -> bool:
+        return self.connection.enabled and not self.connection.connected
+
+    async def async_press(self) -> None:
+        await self.connection.async_reconnect()

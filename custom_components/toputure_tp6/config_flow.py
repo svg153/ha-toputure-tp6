@@ -1,4 +1,4 @@
-"""Config flow: pick a treadmill via Bluetooth discovery or from a list."""
+"""Config flow and options flow for Toputure TP6 treadmills."""
 
 from __future__ import annotations
 
@@ -25,35 +25,38 @@ from .const import (
     FITSHOW_NAME_PREFIXES,
 )
 
-REFRESH = "__refresh__"
+SCAN_AGAIN = "__scan_again__"
 
 
 def is_supported(info: BluetoothServiceInfoBleak) -> bool:
-    """Return True for devices advertising FTMS or FitShow."""
-    if FTMS_SERVICE in info.service_uuids or FTMS_SERVICE in info.service_data:
+    """Return True when the advertisement looks like FTMS or FitShow."""
+    uuids = set(info.service_uuids or ())
+    if FTMS_SERVICE in uuids or FTMS_SERVICE in (info.service_data or {}):
         return True
-    if any(uuid in info.service_uuids for uuid in FITSHOW_SERVICES):
+    if any(uuid in uuids for uuid in FITSHOW_SERVICES):
         return True
-    return (info.name or "").upper().startswith(FITSHOW_NAME_PREFIXES)
+    name = (info.name or "").upper()
+    return name.startswith(tuple(prefix.upper() for prefix in FITSHOW_NAME_PREFIXES))
 
 
-def _title(info: BluetoothServiceInfoBleak) -> str:
+def _display_name(info: BluetoothServiceInfoBleak) -> str:
+    device = info.device
     return (
         info.name
-        or getattr(info.device, "name", None)
-        or getattr(info.device, "local_name", None)
+        or getattr(device, "name", None)
+        or getattr(device, "local_name", None)
         or info.address
     )
 
 
 class ToputureTp6ConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for a Toputure TP6."""
+    """Discover, pick and configure a Toputure TP6."""
 
     VERSION = 1
 
     def __init__(self) -> None:
-        self._discovery: BluetoothServiceInfoBleak | None = None
-        self._discovered: dict[str, BluetoothServiceInfoBleak] = {}
+        self._pending_info: BluetoothServiceInfoBleak | None = None
+        self._visible: dict[str, BluetoothServiceInfoBleak] = {}
 
     async def async_step_bluetooth(
         self, discovery_info: BluetoothServiceInfoBleak
@@ -62,72 +65,79 @@ class ToputureTp6ConfigFlow(ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
         if not is_supported(discovery_info):
             return self.async_abort(reason="not_supported")
-        self._discovery = discovery_info
-        self.context["title_placeholders"] = {"name": _title(discovery_info)}
+        self._pending_info = discovery_info
+        self.context["title_placeholders"] = {"name": _display_name(discovery_info)}
         return await self.async_step_bluetooth_confirm()
 
     async def async_step_bluetooth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        assert self._discovery is not None
+        if self._pending_info is None:
+            return self.async_abort(reason="not_supported")
         if user_input is not None:
             return self.async_create_entry(
-                title=_title(self._discovery),
-                data={CONF_ADDRESS: self._discovery.address},
+                title=_display_name(self._pending_info),
+                data={CONF_ADDRESS: self._pending_info.address},
             )
         self._set_confirm_only()
         return self.async_show_form(
             step_id="bluetooth_confirm",
-            description_placeholders={"name": _title(self._discovery)},
+            description_placeholders={"name": _display_name(self._pending_info)},
         )
 
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        if user_input is not None and user_input[CONF_ADDRESS] != REFRESH:
-            address = user_input[CONF_ADDRESS]
-            if info := self._discovered.get(address):
-                await self.async_set_unique_id(address, raise_on_progress=False)
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=_title(info),
-                    data={CONF_ADDRESS: address},
-                )
-            # Stale form: fall through and rebuild the discovered device list.
-
-        configured = self._async_current_ids(include_ignore=False)
-        self._discovered.clear()
-        supported: dict[str, str] = {}
-        others: dict[str, str] = {}
+    def _scan_candidates(self) -> tuple[dict[str, str], dict[str, str]]:
+        already_added = set(self._async_current_ids(include_ignore=False))
+        recognised: dict[str, str] = {}
+        unknown: dict[str, str] = {}
+        self._visible = {}
         for info in async_discovered_service_info(self.hass, connectable=False):
-            if info.address in configured:
+            if info.address in already_added:
                 continue
-            label = f"{_title(info)} ({info.address})"
+            label = f"{_display_name(info)} ({info.address})"
             if (
                 async_ble_device_from_address(self.hass, info.address, connectable=True)
                 is None
             ):
-                label += " – not connectable"
+                label += " — no connectable scanner"
+            self._visible[info.address] = info
             if is_supported(info):
-                supported[info.address] = label
+                recognised[info.address] = label
             elif info.name and info.name != info.address.replace(":", "-"):
-                others[info.address] = f"{label} – not recognized"
-            else:
-                continue
-            self._discovered[info.address] = info
+                unknown[info.address] = f"{label} — unknown model"
+        ordered_unknown = dict(
+            sorted(unknown.items(), key=lambda item: item[1].lower())
+        )
+        return recognised, ordered_unknown
 
-        others = dict(sorted(others.items(), key=lambda item: item[1].lower()))
-        options = {REFRESH: "↻ Search again"} | supported | others
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            chosen = user_input[CONF_ADDRESS]
+            if chosen != SCAN_AGAIN and chosen in self._visible:
+                info = self._visible[chosen]
+                await self.async_set_unique_id(chosen, raise_on_progress=False)
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=_display_name(info),
+                    data={CONF_ADDRESS: chosen},
+                )
+
+        recognised, unknown = self._scan_candidates()
+        choices: dict[str, str] = {SCAN_AGAIN: "↻ Scan again"}
+        choices.update(recognised)
+        choices.update(unknown)
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
                 {
                     vol.Required(
-                        CONF_ADDRESS, default=next(iter(supported), REFRESH)
-                    ): vol.In(options)
+                        CONF_ADDRESS,
+                        default=next(iter(recognised), SCAN_AGAIN),
+                    ): vol.In(choices)
                 }
             ),
-            errors={} if self._discovered else {"base": "no_devices_found"},
+            errors={} if self._visible else {"base": "no_devices_found"},
         )
 
     @staticmethod
@@ -137,21 +147,21 @@ class ToputureTp6ConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class ToputureTp6OptionsFlow(OptionsFlow):
-    """Options: stride length for estimated steps and body weight."""
+    """Edit stride length and body weight."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        options = self.config_entry.options
+        current = self.config_entry.options
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
                     vol.Required(
                         CONF_STRIDE_LENGTH,
-                        default=options.get(CONF_STRIDE_LENGTH, DEFAULT_STRIDE_LENGTH),
+                        default=current.get(CONF_STRIDE_LENGTH, DEFAULT_STRIDE_LENGTH),
                     ): selector.NumberSelector(
                         selector.NumberSelectorConfig(
                             min=0.3,
@@ -163,7 +173,7 @@ class ToputureTp6OptionsFlow(OptionsFlow):
                     ),
                     vol.Required(
                         CONF_WEIGHT,
-                        default=options.get(CONF_WEIGHT, DEFAULT_WEIGHT),
+                        default=current.get(CONF_WEIGHT, DEFAULT_WEIGHT),
                     ): selector.NumberSelector(
                         selector.NumberSelectorConfig(
                             min=30,

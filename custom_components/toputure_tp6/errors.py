@@ -1,4 +1,4 @@
-"""Map library exceptions to Home Assistant errors."""
+"""Convert library exceptions into translated Home Assistant errors."""
 
 from __future__ import annotations
 
@@ -12,17 +12,23 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
 
+_ERROR_KEYS: tuple[tuple[type[Exception], str], ...] = (
+    (NotConnectedError, "not_connected"),
+    (NotRunningError, "not_running"),
+    (CommandTimeoutError, "no_acknowledgement"),
+    (CommandRejectedError, "command_rejected"),
+)
 
-def translate_error(err: Exception) -> HomeAssistantError:
-    """Translate a fitshow-treadmill exception into a Home Assistant error."""
-    if isinstance(err, NotConnectedError):
-        key = "not_connected"
-    elif isinstance(err, NotRunningError):
-        key = "not_running"
-    elif isinstance(err, CommandTimeoutError):
-        key = "no_acknowledgement"
-    elif isinstance(err, CommandRejectedError):
-        key = "command_rejected"
-    else:
-        key = "unknown_error"
-    return HomeAssistantError(translation_domain=DOMAIN, translation_key=key)
+
+def as_home_assistant_error(err: Exception) -> HomeAssistantError:
+    """Return the translated error matching a library exception."""
+    for exc_type, translation_key in _ERROR_KEYS:
+        if isinstance(err, exc_type):
+            return HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key=translation_key,
+            )
+    return HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key="unknown_error",
+    )

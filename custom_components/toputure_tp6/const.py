@@ -6,9 +6,10 @@ DOMAIN = "toputure_tp6"
 
 CONF_STRIDE_LENGTH = "stride_length"
 CONF_WEIGHT = "weight"
+
 DEFAULT_STRIDE_LENGTH = 0.70
 DEFAULT_WEIGHT = 75
+RETRY_SECONDS = 15.0
 
-RECONNECT_INTERVAL = 15  # seconds between connection attempts while unavailable
-
-FITSHOW_NAME_PREFIXES = ("TF", "SP-TM")
+# BLE names seen on FitShow modules; service UUID matching is the primary path.
+FITSHOW_NAME_PREFIXES = ("Toputure", "TP6")

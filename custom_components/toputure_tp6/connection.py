@@ -12,7 +12,7 @@ from fitshow_treadmill import TreadmillClient, TreadmillError
 from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant
 
-from .const import RECONNECT_INTERVAL
+from .const import RETRY_SECONDS
 from .transport import HomeAssistantBleTransport
 
 _LOGGER = logging.getLogger(__name__)
@@ -97,7 +97,7 @@ class TreadmillConnection:
         if not self.enabled or self.connected:
             return
         now = time.monotonic()
-        if not force and now - self._last_attempt < RECONNECT_INTERVAL:
+        if not force and now - self._last_attempt < RETRY_SECONDS:
             return
         if self._connect_task is not None and not self._connect_task.done():
             return
@@ -132,6 +132,22 @@ class TreadmillConnection:
 
     async def async_enable(self) -> None:
         self.enabled = True
+        self._schedule_connect(force=True)
+
+    async def async_reconnect(self) -> None:
+        """Drop any stale link and retry immediately (diagnostic reconnect button)."""
+        if self._connect_task is not None and not self._connect_task.done():
+            self._connect_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await self._connect_task
+        self._connect_task = None
+        with contextlib.suppress(Exception):
+            await self.client.disconnect()
+        if device := bluetooth.async_ble_device_from_address(
+            self.hass, self.address, connectable=True
+        ):
+            self._transport.set_ble_device(device)
+        self._last_attempt = 0.0
         self._schedule_connect(force=True)
 
     async def async_disable(self) -> None:

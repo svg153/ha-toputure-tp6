@@ -1,4 +1,4 @@
-"""Target speed number entity."""
+"""Target speed control for a Toputure TP6."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ToputureTp6ConfigEntry
-from .entity import TreadmillEntity
-from .errors import translate_error
+from .entity import ToputureEntity
+from .errors import as_home_assistant_error
 
 
 async def async_setup_entry(
@@ -17,11 +17,11 @@ async def async_setup_entry(
     entry: ToputureTp6ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    async_add_entities([TreadmillTargetSpeed(entry.runtime_data)])
+    async_add_entities([BeltTargetSpeed(entry.runtime_data)])
 
 
-class TreadmillTargetSpeed(TreadmillEntity, NumberEntity):
-    """Target belt speed; the range comes from the treadmill."""
+class BeltTargetSpeed(ToputureEntity, NumberEntity):
+    """Requested belt speed in km/h, bounded by the device speed range."""
 
     _attr_device_class = NumberDeviceClass.SPEED
     _attr_native_unit_of_measurement = UnitOfSpeed.KILOMETERS_PER_HOUR
@@ -41,12 +41,13 @@ class TreadmillTargetSpeed(TreadmillEntity, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
-        if self.state_data.running:
-            return round(self.state_data.speed_kmh, 1)
-        return self.state_data.target_speed_kmh
+        state = self.state_data
+        if state.running:
+            return round(state.speed_kmh, 1)
+        return state.target_speed_kmh
 
     async def async_set_native_value(self, value: float) -> None:
         try:
-            await self._client.set_speed(value)
+            await self.client.set_speed(value)
         except Exception as err:
-            raise translate_error(err) from err
+            raise as_home_assistant_error(err) from err

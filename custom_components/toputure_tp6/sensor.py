@@ -1,9 +1,8 @@
-"""Sensors for the Toputure TP6 treadmill."""
+"""Read-only sensors exposed by the Toputure TP6 integration."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from typing import Any
 
 from fitshow_treadmill import TreadmillState
@@ -19,75 +18,87 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ToputureTp6ConfigEntry
-from .entity import TreadmillEntity
+from .entity import ToputureEntity
 
-STATUS_OPTIONS = [status.value for status in TreadmillStatus]
-
-
-@dataclass(frozen=True, kw_only=True)
-class TreadmillSensorDescription(SensorEntityDescription):
-    value_fn: Callable[[TreadmillState], Any] = lambda _state: None
-    attrs_fn: Callable[[TreadmillState], dict[str, Any]] | None = None
+STATUS_OPTIONS = [item.value for item in TreadmillStatus]
 
 
-SENSORS: tuple[TreadmillSensorDescription, ...] = (
-    TreadmillSensorDescription(
+def _measure(attribute: str) -> Callable[[TreadmillState], Any]:
+    return lambda state: getattr(state, attribute)
+
+
+def _rounded(attribute: str) -> Callable[[TreadmillState], Any]:
+    return lambda state: round(getattr(state, attribute), 1)
+
+
+def _heart_rate(state: TreadmillState) -> int | None:
+    return state.heart_rate or None
+
+
+def _status(state: TreadmillState) -> str:
+    return str(state.status)
+
+
+_METRICS: dict[str, Callable[[TreadmillState], Any]] = {
+    "speed": _rounded("speed_kmh"),
+    "distance": _measure("distance_m"),
+    "elapsed_time": _measure("elapsed_s"),
+    "incline": _rounded("incline_pct"),
+    "energy": _measure("energy_kcal"),
+    "heart_rate": _heart_rate,
+    "steps": _measure("steps"),
+    "status": _status,
+}
+
+_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
+    "speed": SensorEntityDescription(
         key="speed",
         device_class=SensorDeviceClass.SPEED,
         native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        value_fn=lambda state: round(state.speed_kmh, 1),
     ),
-    TreadmillSensorDescription(
+    "distance": SensorEntityDescription(
         key="distance",
         device_class=SensorDeviceClass.DISTANCE,
         native_unit_of_measurement=UnitOfLength.METERS,
         suggested_unit_of_measurement=UnitOfLength.KILOMETERS,
         suggested_display_precision=2,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda state: state.distance_m,
     ),
-    TreadmillSensorDescription(
+    "elapsed_time": SensorEntityDescription(
         key="elapsed_time",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda state: state.elapsed_s,
     ),
-    TreadmillSensorDescription(
+    "incline": SensorEntityDescription(
         key="incline",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        value_fn=lambda state: round(state.incline_pct, 1),
     ),
-    TreadmillSensorDescription(
+    "energy": SensorEntityDescription(
         key="energy",
         native_unit_of_measurement="kcal",
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda state: state.energy_kcal,
     ),
-    TreadmillSensorDescription(
+    "heart_rate": SensorEntityDescription(
         key="heart_rate",
         native_unit_of_measurement="bpm",
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda state: state.heart_rate or None,
     ),
-    TreadmillSensorDescription(
+    "steps": SensorEntityDescription(
         key="steps",
         native_unit_of_measurement="steps",
         state_class=SensorStateClass.TOTAL_INCREASING,
-        value_fn=lambda state: state.steps,
-        attrs_fn=lambda state: {"source": state.steps_source},
     ),
-    TreadmillSensorDescription(
+    "status": SensorEntityDescription(
         key="status",
         device_class=SensorDeviceClass.ENUM,
         options=STATUS_OPTIONS,
-        value_fn=lambda state: str(state.status),
     ),
-)
+}
 
 
 async def async_setup_entry(
@@ -95,26 +106,24 @@ async def async_setup_entry(
     entry: ToputureTp6ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    async_add_entities(TreadmillSensor(entry.runtime_data, desc) for desc in SENSORS)
+    connection = entry.runtime_data
+    async_add_entities(ToputureSensor(connection, key) for key in _DESCRIPTIONS)
 
 
-class TreadmillSensor(TreadmillEntity, SensorEntity):
-    """Treadmill sensor backed by the shared client state."""
+class ToputureSensor(ToputureEntity, SensorEntity):
+    """One read-only measurement from the treadmill state."""
 
-    entity_description: TreadmillSensorDescription
-
-    def __init__(
-        self, connection: Any, description: TreadmillSensorDescription
-    ) -> None:
-        super().__init__(connection, description.key)
-        self.entity_description = description
+    def __init__(self, connection: Any, metric_key: str) -> None:
+        super().__init__(connection, metric_key)
+        self._metric_key = metric_key
+        self.entity_description = _DESCRIPTIONS[metric_key]
 
     @property
     def native_value(self) -> Any:
-        return self.entity_description.value_fn(self.state_data)
+        return _METRICS[self._metric_key](self.state_data)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        if self.entity_description.attrs_fn is None:
-            return None
-        return self.entity_description.attrs_fn(self.state_data)
+        if self._metric_key == "steps":
+            return {"source": self.state_data.steps_source}
+        return None

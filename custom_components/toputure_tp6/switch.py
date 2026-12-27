@@ -1,4 +1,4 @@
-"""Bluetooth connection switch."""
+"""Switch that lets Home Assistant release or reclaim the treadmill."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ToputureTp6ConfigEntry
-from .entity import TreadmillEntity
+from .entity import ToputureEntity
 
 
 async def async_setup_entry(
@@ -18,11 +18,11 @@ async def async_setup_entry(
     entry: ToputureTp6ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    async_add_entities([TreadmillConnectionSwitch(entry.runtime_data)])
+    async_add_entities([BluetoothLinkSwitch(entry.runtime_data)])
 
 
-class TreadmillConnectionSwitch(TreadmillEntity, SwitchEntity):
-    """On = HA connects automatically, off = release the treadmill for another app."""
+class BluetoothLinkSwitch(ToputureEntity, SwitchEntity):
+    """Enabled: HA connects automatically. Disabled: free the belt for the app."""
 
     _attr_entity_category = EntityCategory.CONFIG
 
@@ -35,17 +35,17 @@ class TreadmillConnectionSwitch(TreadmillEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool:
-        return self._connection.enabled
+        return self.connection.enabled
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {
-            "connected": self._connection.connected,
-            "controller": self._connection.controller,
+            "connected": self.connection.connected,
+            "controller": self.connection.controller,
         }
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._connection.async_enable()
+        await self.connection.async_enable()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._connection.async_disable()
+        await self.connection.async_disable()

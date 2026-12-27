@@ -14,7 +14,13 @@ from .const import (
     DEFAULT_WEIGHT,
 )
 
-PLATFORMS = [Platform.BUTTON, Platform.NUMBER, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.NUMBER,
+    Platform.SENSOR,
+    Platform.SWITCH,
+]
 
 type ToputureTp6ConfigEntry = ConfigEntry[TreadmillConnection]
 

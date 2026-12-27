@@ -36,12 +36,21 @@ def main() -> None:
     )
     if strings != en:
         fail("strings.json and translations/en.json differ")
-    source = (COMPONENT / "sensor.py").read_text(encoding="utf-8")
-    keys = re.findall(r'key="([a-z_]+)"', source)
-    sensor_strings = strings["entity"]["sensor"]
-    for key in keys:
-        if key not in sensor_strings:
-            fail(f"sensor key {key} missing from strings.json")
+    for platform, filename in (
+        ("sensor", "sensor.py"),
+        ("binary_sensor", "binary_sensor.py"),
+        ("button", "button.py"),
+    ):
+        source = (COMPONENT / filename).read_text(encoding="utf-8")
+        keys = set(re.findall(r'key="([a-z_]+)"', source))
+        translations = strings["entity"][platform]
+        for key in sorted(keys):
+            if key not in translations:
+                fail(f"{platform} key {key} missing from strings.json")
+    if "reconnect" not in strings["entity"]["button"]:
+        fail("button key reconnect missing from strings.json")
+    if "connected" not in strings["entity"]["binary_sensor"]:
+        fail("binary_sensor key connected missing from strings.json")
     required_exceptions = {
         "not_connected",
         "not_running",

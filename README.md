@@ -24,6 +24,8 @@ Tested with a **Toputure TP6** (`FITSHOW FS-BT-C1`, firmware `V2.6.3`).
   target speed while the belt is running).
 - Status enum includes `safety_key` (belt will not start without the key).
 - Bluetooth connection switch to release the belt for the vendor app.
+- Diagnostic `connected` binary sensor and manual `reconnect` button (pattern
+  inspired by mcdax/hass-walkingpad and FloF317/ha-merach-treadmill).
 - Uses Home Assistant's Bluetooth stack, so it works with a local adapter **or**
   an ESPHome Bluetooth proxy with **active connections** enabled. On Windows
   Docker Desktop, `yuzi-co/btproxy` works as an ESPHome-compatible proxy.
@@ -33,7 +35,8 @@ Tested with a **Toputure TP6** (`FITSHOW FS-BT-C1`, firmware `V2.6.3`).
 | Platform | Keys |
 |---|---|
 | Sensor | `speed`, `distance`, `elapsed_time`, `incline`, `energy` (Calories), `heart_rate`, `steps`, `status` |
-| Button | `start`, `pause`, `stop` |
+| Binary sensor | `connected` (diagnostic connectivity) |
+| Button | `start`, `pause`, `stop`, `reconnect` (diagnostic) |
 | Number | `target_speed` |
 | Switch | `connection` (Bluetooth connection, on/off) |
 
@@ -65,6 +68,34 @@ pip install https://github.com/svg153/fitshow-treadmill/releases/download/v0.1.2
 
 - **Stride length** (default 0.70 m): used for estimated steps.
 - **Body weight** (default 75 kg): sent to the FitShow user profile.
+
+## Prior art, differences and credits
+
+Independent MIT implementation for Toputure TP6 / FitShow `FS-BT-C1`; no code
+is copied from projects without a permissive license.
+
+- [mutonby/walkpad](https://github.com/mutonby/walkpad) (MIT): inspiration for
+  the companion dashboard's gamification. It talks BLE directly and targets
+  KingSmith/FTMS, not FitShow; it cannot share the treadmill with Home Assistant.
+- [mcdax/hass-walkingpad](https://github.com/mcdax/hass-walkingpad) (MIT):
+  Home Assistant integration for WalkingPad (FTMS, WiLink, Sperax). We adopted
+  its diagnostic pattern (connectivity binary sensor + manual Reconnect
+  button); its protocol set does not cover FitShow or the TP6.
+- [FloF317/ha-merach-treadmill](https://github.com/FloF317/ha-merach-treadmill)
+  (MIT): independent FitShow integration for Merach. We adopted the
+  connectivity sensor idea; our TP6 integration reads real distance from
+  FitShow frames instead of integrating counters and uses FitShow `0x53` control.
+- [dwyschka/treadmill_hacs](https://github.com/dwyschka/treadmill_hacs):
+  no license file, so it cannot be reused or redistributed. Only early public
+  FitShow observations were used as background; no code comes from it.
+- [dudanov/hassio-ftms](https://github.com/dudanov/hassio-ftms) (Apache-2.0):
+  generic FTMS integration, reference for standard FTMS behavior. On the TP6
+  FTMS Total Distance and step extension stay at 0, hence the FitShow parsing.
+- [cagnulein/qdomyos-zwift](https://github.com/cagnulein/qdomyos-zwift)
+  (GPL-3.0): reference for community FitShow knowledge (status codes including
+  safety key `6`); no GPL code is included.
+- [ph4r05/ph4-walkingpad](https://github.com/ph4r05/ph4-walkingpad) (MIT):
+  related KingSmith WiLink controller; protocol not compatible with FitShow.
 
 ## Development
 
