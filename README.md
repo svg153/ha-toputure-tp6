@@ -50,8 +50,16 @@ Entity IDs follow the device name, e.g. `sensor.<name>_speed`,
 4. Home Assistant discovers it automatically, or add it from
    *Settings → Devices & services → Add integration*.
 
-The integration declares the `fitshow-treadmill` wheel from its GitHub release
-in `manifest.json`, so Home Assistant installs it at setup.
+The integration declares `fitshow-treadmill==0.1.2` in `manifest.json`. The
+library is not published on PyPI yet, so Home Assistant cannot fetch it
+automatically; install the wheel from the
+[`fitshow-treadmill` release](https://github.com/svg153/fitshow-treadmill/releases)
+into the same Python environment as Home Assistant before loading the
+integration:
+
+```bash
+pip install https://github.com/svg153/fitshow-treadmill/releases/download/v0.1.2/fitshow_treadmill-0.1.2-py3-none-any.whl
+```
 
 ## Options
 
