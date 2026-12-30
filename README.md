@@ -110,3 +110,13 @@ The protocol/library logic is tested in the
 MIT — see [LICENSE](LICENSE). Protocol semantics are based on the public FTMS
 specification and on observations of the FitShow protocol; no code was copied
 from unlicensed or GPL third-party integrations.
+
+[![CI](https://github.com/svg153/ha-toputure-tp6/actions/workflows/ci.yml/badge.svg)](https://github.com/svg153/ha-toputure-tp6/actions/workflows/ci.yml)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  T[TP6 treadmill] -->|FitShow + FTMS| I[ha-toputure-tp6 integration]
+  I --> S[Home Assistant sensors/controls]
+```
